@@ -215,7 +215,7 @@ header{background:var(--white);border-bottom:3px solid var(--teal);padding:12px 
 <div class="overlay-full" id="loginOverlay"><form class="login-card" id="loginForm" autocomplete="on">
   <img src="https://cdn.shopify.com/s/files/1/0070/5495/0515/files/Logo_Web.jpg?v=1776754326" alt="Artisti" onerror="this.style.display='none'">
   <h1>Sales Route Planner</h1><p class="sub">Artisti Coffee Roasters — staff login</p>
-  <label for="loginUser">Username</label><input id="loginUser" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+  <label for="loginUser">Username or email</label><input id="loginUser" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
   <label for="loginPass">Password</label><input id="loginPass" name="password" type="password" autocomplete="current-password" required>
   <div class="login-err" id="loginErr"></div>
   <button type="submit" id="loginBtn">Sign in</button>
@@ -667,7 +667,7 @@ function renderAdmin(){
     body.innerHTML=`<div class="adm-add"><h4>Add a staff login</h4>
       <div class="adm-grid">
         <input id="nuName" placeholder="Display name (e.g. Sam Taylor)" maxlength="60">
-        <input id="nuUser" placeholder="Username (e.g. sam)" maxlength="30" autocapitalize="none" autocomplete="off">
+        <input id="nuUser" placeholder="Username or email (e.g. sam@artisti.com.au)" maxlength="60" autocapitalize="none" autocomplete="off">
         <input id="nuPass" type="text" placeholder="Temporary password (min 8)" autocomplete="off">
         <select id="nuRole"><option value="staff">Staff</option><option value="admin">Admin</option></select>
       </div><button class="adm-btn" onclick="addUser()">+ Create login</button><div class="pm" id="nuMsg"></div></div>

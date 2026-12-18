@@ -94,6 +94,10 @@ function createUser({ username, display_name, password, role }) {
       u.salt = salt; u.pass_hash = hash; u.active = true; u.role = 'admin';
       saveDB();
       console.log('Admin password reset for "' + name + '". Remove ADMIN_RESET now.');
+    } else {
+      createUser({ username: name, display_name: process.env.ADMIN_DISPLAY_NAME || 'Luke', password: envPw, role: 'admin' });
+      saveDB();
+      console.log('Admin account "' + name + '" created from ADMIN_PASSWORD. Remove ADMIN_RESET now.');
     }
   }
 })();
@@ -211,7 +215,7 @@ app.post('/api/admin/users', auth, adminOnly, (req, res) => {
   const username = String(req.body.username || '').trim().toLowerCase();
   const password = String(req.body.password || '');
   const display_name = cleanName(req.body.display_name) || username;
-  if (!/^[a-z0-9._-]{3,30}$/.test(username)) return res.status(400).json({ error: 'Username: 3-30 letters/numbers (a-z, 0-9, . _ -)' });
+  if (!/^[a-z0-9._@+-]{3,60}$/.test(username)) return res.status(400).json({ error: 'Username or email: 3-60 characters (letters, numbers, . _ - @ +)' });
   if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
   if (db.users.some(u => u.username === username)) return res.status(409).json({ error: 'That username already exists' });
   const u = createUser({ username, display_name, password, role: req.body.role });
