@@ -209,6 +209,12 @@ header{background:var(--white);border-bottom:3px solid var(--teal);padding:12px 
 .rp-fu{margin-top:5px;font-size:12.5px;color:var(--warm)}
 @media(max-width:520px){.vl-form-grid{grid-template-columns:1fr}.adm-grid{grid-template-columns:1fr}}
 
+.pw-wrap{position:relative;display:block}
+.pw-wrap input{padding-right:62px!important;width:100%;box-sizing:border-box}
+.pw-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);margin-top:-1px;border:0;background:transparent;color:var(--teal-dark);font-size:12px;font-weight:700;cursor:pointer;padding:6px 4px}
+#accCur,#accNew{margin-bottom:0!important}
+.pw-wrap{margin:4px 0 12px}
+
 </style>
 </head>
 <body>
@@ -222,8 +228,8 @@ header{background:var(--white);border-bottom:3px solid var(--teal);padding:12px 
 </form></div>
 <div class="panel" id="accountOverlay"><div class="panel-box sm">
   <div class="panel-head"><h3>My account</h3><button onclick="closePanel('accountOverlay')">✕</button></div>
-  <label style="font-size:11px;font-weight:600">Current password</label><input class="pw" id="accCur" type="password" autocomplete="current-password" style="margin:4px 0 10px">
-  <label style="font-size:11px;font-weight:600">New password (min 8)</label><input class="pw" id="accNew" type="password" autocomplete="new-password" style="margin:4px 0 12px">
+  <label style="font-size:11px;font-weight:600">Current password</label><input class="pw" id="accCur" type="password" autocomplete="off" data-1p-ignore data-lpignore="true" style="margin:4px 0 10px">
+  <label style="font-size:11px;font-weight:600">New password (min 8)</label><input class="pw" id="accNew" type="password" autocomplete="off" data-1p-ignore data-lpignore="true" style="margin:4px 0 12px">
   <button class="adm-btn" onclick="changePassword()">Change password</button><div class="pm" id="accMsg"></div>
 </div></div>
 <div class="panel" id="adminOverlay"><div class="panel-box">
@@ -725,6 +731,21 @@ document.getElementById('suburbSelect').addEventListener('change',e=>{activeSubu
 document.getElementById('modalOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('modalOverlay'))closeModal()});
 ['adminOverlay','accountOverlay'].forEach(id=>document.getElementById(id).addEventListener('click',e=>{if(e.target.id===id)closePanel(id)}));
 document.getElementById('loginForm').addEventListener('submit',doLogin);
+function addEyes(root){
+  root.querySelectorAll('input[type=password]').forEach(inp=>{
+    if(inp.dataset.eye)return; inp.dataset.eye='1';
+    const w=document.createElement('span'); w.className='pw-wrap';
+    inp.parentNode.insertBefore(w,inp); w.appendChild(inp);
+    const b=document.createElement('button'); b.type='button'; b.className='pw-eye';
+    b.textContent='Show'; b.setAttribute('aria-label','Show password');
+    b.addEventListener('click',()=>{
+      const show=inp.type==='password'; inp.type=show?'text':'password';
+      b.textContent=show?'Hide':'Show'; b.setAttribute('aria-label',show?'Hide password':'Show password'); inp.focus();
+    });
+    w.appendChild(b);
+  });
+}
+addEyes(document);
 (async function boot(){
   try{const d=await api('GET','/api/me');await startApp(d.user)}catch(e){showLogin()}
 })();
