@@ -274,12 +274,31 @@ app.post('/api/status', auth, (req, res) => {
   try {
     const { venue_key, status, notes, contact_name, follow_up_date } = req.body;
     if (!venue_key) return res.status(400).json({ error: 'venue_key required' });
+    const prev = db.statuses[venue_key] || {};
     db.statuses[venue_key] = {
       status: status || null, notes: notes || '', contact_name: contact_name || '',
       follow_up_date: follow_up_date || '', updated_at: new Date().toISOString(),
-      updated_by: req.user.display_name
+      updated_by: req.user.display_name,
+      supplier: prev.supplier || '', supplier_by: prev.supplier_by || '', supplier_at: prev.supplier_at || ''
     };
     db.activity.unshift({ action: 'status_update', venue_key, details: 'Status: ' + (status || 'cleared'), rep_name: req.user.display_name, time: new Date().toISOString() });
+    if (db.activity.length > 200) db.activity = db.activity.slice(0, 200);
+    saveDB();
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Who supplies this venue. Any signed-in team member can set it.
+const SUPPLIERS = { artisti: 'Artisti', bw: 'Black & White Espresso', unbranded: 'Unbranded supply', contract: 'Artisti contract roasted' };
+app.post('/api/supplier', auth, (req, res) => {
+  try {
+    const { venue_key } = req.body;
+    const supplier = String(req.body.supplier || '');
+    if (!venue_key) return res.status(400).json({ error: 'venue_key required' });
+    if (supplier && !SUPPLIERS[supplier]) return res.status(400).json({ error: 'Unknown supplier option' });
+    const prev = db.statuses[venue_key] || { status: null, notes: '', contact_name: '', follow_up_date: '' };
+    db.statuses[venue_key] = { ...prev, supplier, supplier_by: supplier ? req.user.display_name : '', supplier_at: supplier ? new Date().toISOString() : '' };
+    db.activity.unshift({ action: 'supplier_update', venue_key, details: 'Supplier: ' + (supplier ? SUPPLIERS[supplier] : 'cleared'), rep_name: req.user.display_name, time: new Date().toISOString() });
     if (db.activity.length > 200) db.activity = db.activity.slice(0, 200);
     saveDB();
     res.json({ ok: true });

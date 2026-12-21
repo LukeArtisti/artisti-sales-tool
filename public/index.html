@@ -215,6 +215,15 @@ header{background:var(--white);border-bottom:3px solid var(--teal);padding:12px 
 #accCur,#accNew{margin-bottom:0!important}
 .pw-wrap{margin:4px 0 12px}
 
+.supplier-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 6px;padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;background:#fafafa}
+.supplier-row label{font-size:10px;font-weight:700;color:var(--grey-mid);text-transform:uppercase;letter-spacing:.5px}
+.supplier-row select{flex:1;min-width:170px;border:1.5px solid var(--border);border-radius:6px;padding:6px 8px;font-family:'Inter',sans-serif;font-size:12.5px;background:#fff}
+.sup-by{font-size:10.5px;color:var(--grey-mid)}
+.artisti-badge.sup-bw{background:#222}.artisti-badge.sup-unbranded{background:#6b7280}.artisti-badge.sup-contract{background:#0aa5b0}
+.sup-bar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0 4px}
+.sup-chip{border:1.5px solid var(--border);background:#fff;border-radius:999px;padding:6px 11px;font-family:'Inter',sans-serif;font-size:12px;font-weight:600;cursor:pointer;color:var(--grey-dark)}
+.sup-chip b{color:var(--teal-dark)}.sup-chip.on{background:var(--teal-dark);border-color:var(--teal-dark);color:#fff}.sup-chip.on b{color:#fff}
+
 </style>
 </head>
 <body>
@@ -318,6 +327,8 @@ header{background:var(--white);border-bottom:3px solid var(--teal);padding:12px 
 <script>
 const API='';
 let SUBURBS=[];
+const SUPPLIERS={artisti:'Artisti',bw:'Black & White Espresso',unbranded:'Unbranded supply',contract:'Artisti contract roasted'};
+let supplierSub='';
 let serverStatuses={},customVenues=[],visitsByKey={},allVisits=[],team=[],ME=null,
     activeFilter='all',activeRegion=null,activeSuburb='',searchQ='',isOnline=false,pollT=null;
 const dbt={};
@@ -525,7 +536,7 @@ function renderAll(){
   openForms.clear();
   const q=searchQ.toLowerCase(),container=document.getElementById('contentInner');
   let html='',total=0,visited=0,hot=0,logged=0;
-  const cbs={};
+  const cbs={};const supCounts={};
   customVenues.forEach(v=>{(cbs[v.suburb_id]=cbs[v.suburb_id]||[]).push(v)});
   const builtIds=new Set(SUBURBS.map(s=>s.id));
   const orphans=customVenues.filter(v=>!builtIds.has(v.suburb_id));
@@ -549,7 +560,12 @@ function renderAll(){
       if(activeFilter==='visited'&&!st&&!vs.length)return;
       if(activeFilter==='logged'&&!vs.length)return;
       if(activeFilter==='followup'&&!followUpDue(key))return;
-      if(activeFilter==='artisti'&&!(cafe.brand||'').includes('ARTISTI'))return;
+      const sup=cs.supplier||((cafe.brand||'').includes('ARTISTI')?'artisti':'');
+      if(activeFilter==='artisti'){
+        if(!sup)return;
+        supCounts[sup]=(supCounts[sup]||0)+1;
+        if(supplierSub&&sup!==supplierSub)return;
+      }
       const src=[cafe.name,suburb.name,cafe.brand,cafe.address,cafe.type].join(' ').toLowerCase();
       if(q&&!src.includes(q))return;
       vis++;total++;
@@ -565,7 +581,7 @@ function renderAll(){
         <div class="cafe-info">
           <div class="cafe-top-row">
             ${cafe.website?`<a href="${escH(cafe.website)}" target="_blank" rel="noopener" class="cafe-name-link">${escH(cafe.name)}</a>`:`<span class="cafe-name-nolink">${escH(cafe.name)}</span>`}
-            ${isA?'<span class="artisti-badge">ARTISTI</span>':''}
+            ${sup?`<span class="artisti-badge sup-${sup}">${sup==='artisti'?'ARTISTI':escH(SUPPLIERS[sup])}</span>`:''}
             ${followUpDue(key)?'<span class="fu-badge">⏰ Follow-up due</span>':''}
             <div class="status-dot ${sdClass(st)}"></div>
           </div>
@@ -590,6 +606,13 @@ function renderAll(){
             <button class="status-btn${st==='cold'?' active-cold':''}" onclick="setStatus('${escQ(key)}','cold','${escQ(cafe.name)}')">🔴 No</button>
             <button class="status-btn${st==='skip'?' active-skip':''}" onclick="setStatus('${escQ(key)}','skip','${escQ(cafe.name)}')">⚪ Skip</button>
           </div>
+          <div class="supplier-row"><label>Supplied by</label>
+            <select onchange="setSupplier('${escQ(key)}',this.value,'${escQ(cafe.name)}')">
+              <option value=""${!sup?' selected':''}>— Not an Artisti supply —</option>
+              ${Object.entries(SUPPLIERS).map(([k,v],i)=>`<option value="${k}"${sup===k?' selected':''}>${i+1}. ${escH(v)}</option>`).join('')}
+            </select>
+            ${cs.supplier_by?`<span class="sup-by">set by ${escH(cs.supplier_by)}</span>`:''}
+          </div>
           <div class="rep-fields">
             <div class="rep-field"><label>Contact Name</label><input type="text" placeholder="Owner / manager" value="${escH(cs.contact_name||'')}" onchange="updateField('${escQ(key)}','contact_name',this.value,'${escQ(cafe.name)}')"></div>
             <div class="rep-field"><label>Follow-up Date</label><input type="date" value="${escH(cs.follow_up_date||'')}" onchange="updateField('${escQ(key)}','follow_up_date',this.value,'${escQ(cafe.name)}')"></div>
@@ -610,6 +633,12 @@ function renderAll(){
       <div class="suburb-body" style="max-height:99999px">${ch}</div>
     </div>`;
   });
+  if(activeFilter==='artisti'){
+    const tot=Object.values(supCounts).reduce((a,b)=>a+b,0);
+    // counts ignore the sub-filter only when it is off; recompute quickly for chips
+    const chip=(k,l,n)=>`<button class="sup-chip${supplierSub===k?' on':''}" onclick="setSupplierSub('${k}')">${escH(l)}${n!=null?' <b>'+n+'</b>':''}</button>`;
+    html=`<div class="sup-bar">${chip('','All',supplierSub?null:tot)}${Object.entries(SUPPLIERS).map(([k,v])=>chip(k,v,supplierSub?(supplierSub===k?tot:null):(supCounts[k]||0))).join('')}</div>`+html;
+  }
   container.innerHTML=html;
   document.getElementById('noResults').style.display=total===0?'block':'none';
   document.getElementById('statTotal').textContent=total;
@@ -625,6 +654,14 @@ function setStatus(key,st,vn){
   serverStatuses[key]={...cs,status:ns};
   pushStatus(key,vn,ns,cs.notes||'',cs.contact_name||'',cs.follow_up_date||'');
   renderAll();showToast(ns?'Marked '+st:'Status cleared');
+}
+function setSupplierSub(k){supplierSub=k;renderAll()}
+async function setSupplier(key,val,vn){
+  const cs=serverStatuses[key]||{};
+  serverStatuses[key]={...cs,supplier:val,supplier_by:val?(ME&&ME.display_name)||'':''};
+  renderAll();
+  try{await api('POST','/api/supplier',{venue_key:key,venue_name:vn,supplier:val});showToast(val?'Supplier: '+SUPPLIERS[val]:'Supplier cleared')}
+  catch(e){if(e.message!=='auth'){serverStatuses[key]=cs;renderAll();showToast('Save failed: '+e.message)}}
 }
 function updateField(key,field,value,vn){
   const cs=serverStatuses[key]||{};
